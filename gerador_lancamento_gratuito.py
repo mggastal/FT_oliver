@@ -68,9 +68,10 @@ ACAO_PRINCIPAL = "LIVE21NOV"
 
 USAR_META_INVESTIMENTO = True
 META_INVEST_DATA_INICIO = "2026-10-08"
-META_INVEST_DATA_FIM    = "2026-11-20"
-META_INVEST_TOTAL       = 75000
-# Fonte: reuniao 11/11 + simulador_black. Captação Meta US$ 70k + remarketing US$ 5k (YouTube saiu, verba somada ao Meta).
+META_INVEST_DATA_FIM    = "2026-11-30"
+META_INVEST_TOTAL       = 83000
+# 26/11: orçamento total US$ 83k (Meta), vendas pós-live até 30/11. Países = 100% (meta = o que já investiram, captação encerrada);
+# "Vendas e remarketing (pós-live)" fica com o restante até os 83k (meta = TOTAL - gasto dos países).
 # CPL projetado = CPL de setembro + 20%; leads projetados = verba / CPL projetado.
 # Marcos na barra total (0 a META_INVEST_TOTAL). Fim de outubro = US$ 31,5k (tabela de verba por periodo).
 META_INVEST_MARCOS = [
@@ -84,13 +85,13 @@ META_INVEST_REGIOES = [
     # Remarketing de captacao (RMKTCAPT) conta no pais da campanha (faz parte dos 70k).
     # Item "Remarketing" (US$ 5k) = campanhas de vendas pos-live (RMKT/RETARGET sem CAPT); NAO entra no pais.
     # leads_projetados = None (as projecoes do plano antigo nao valem mais).
-    ("pais", "USA",          "ENG (USA)",              57530, None),
-    ("pais", "BRA",          "PT",                      3620, None),
-    ("pais", "LATAM",        "ESP",                     3420, None),
-    ("pais", "EUR",          "ENG (EUR)",               3500, None),
-    ("pais", "ASIA|IND",     "ENG (Asia)",              1800, None),   # Asia = India+Israel+Singapura+Arabia Saudita+EAU+Malasia+Filipinas; "IND" mantido p/ campanhas antigas
-    ("pais", "SOUTH_AFRICA", "ENG (South Africa)",       130, None),
-    ("camp", r"RMKT(?!CAPT)|RETARGET|BLACK26-VENDA", "Vendas e remarketing (pós-live)", 5000, None),   # campanhas FTF-ENG/POR/ESP-BLACK26-VENDA entram aqui
+    ("pais", "USA",          "ENG (USA)",              "GASTO", None),
+    ("pais", "BRA",          "PT",                      "GASTO", None),
+    ("pais", "LATAM",        "ESP",                     "GASTO", None),
+    ("pais", "EUR",          "ENG (EUR)",               "GASTO", None),
+    ("pais", "ASIA|IND",     "ENG (Asia)",              "GASTO", None),   # Asia = India+Israel+Singapura+Arabia Saudita+EAU+Malasia+Filipinas; "IND" mantido p/ campanhas antigas
+    ("pais", "SOUTH_AFRICA", "ENG (South Africa)",       "GASTO", None),
+    ("camp", r"RMKT(?!CAPT)|RETARGET|BLACK26-VENDA", "Vendas e remarketing (pós-live)", "RESTO", None),   # campanhas FTF-ENG/POR/ESP-BLACK26-VENDA entram aqui
 ]
 
 USAR_PESQUISA    = False
@@ -343,13 +344,21 @@ def build_meta_investimento(df_meta):
             mask = camp.str.contains(valor)
         gasto = round(float(subset.loc[mask, "spend"].sum()), 2)
         leads = int(subset.loc[mask, "leads"].sum()) if "leads" in subset.columns else 0
+        if meta == "GASTO":          # captação encerrada: meta = o que já foi investido (100%)
+            meta = gasto
         regioes.append({
             "pais": valor, "label": label, "meta": meta,
-            "pct_meta": round(meta/META_INVEST_TOTAL*100, 1) if META_INVEST_TOTAL else None,
+            "pct_meta": round(meta/META_INVEST_TOTAL*100, 1) if META_INVEST_TOTAL and meta != "RESTO" else None,
             "gasto": gasto,
-            "pct_atingido": round(gasto/meta*100, 1) if meta else None,
+            "pct_atingido": round(gasto/meta*100, 1) if meta and meta != "RESTO" else None,
             "leads": leads, "leads_proj": leads_proj,
         })
+    resto = round(META_INVEST_TOTAL - sum(r["gasto"] for r in regioes if r["meta"] != "RESTO"), 2)
+    for r in regioes:
+        if r["meta"] == "RESTO":
+            r["meta"] = resto
+            r["pct_atingido"] = round(r["gasto"]/resto*100, 1) if resto else None
+            r["pct_meta"] = round(resto/META_INVEST_TOTAL*100, 1) if META_INVEST_TOTAL else None
     total_gasto = round(float(subset["spend"].sum()), 2)
 
     di = pd.Timestamp(META_INVEST_DATA_INICIO)
