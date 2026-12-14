@@ -30,11 +30,12 @@ NOME_CLIENTE     = "Oliver"
 LOGO_LETRA       = "OV"
 COR_ACENTO       = "#800080"
 
-# Versão dedicada exclusivamente à ação BLACK26 (campanhas: FTF-USA-BLACK26-AFILTER-CAPT-COLD-IMG) — único código ativo.
-# Os lançamentos anteriores (CTPSEPT26 -> backup em CTPSEPT2026.html, BLACKJUL26,
-# SWING02 etc.) ficam como histórico.
+# VIP Club DEZ26 (captação 16/12 a 25/12/2026, evento 26/12) — único código ativo.
+# A Black (BLACK26) ficou como backup estático em black26.html; lançamentos anteriores
+# (CTPSEPT26 -> CTPSEPT2026.html, BLACK 2025 -> black2025.html) também.
+# Nomenclatura nova (FT v2.1): o código VIPDEZ26 aparece no nome da campanha; ações = ENG/ESP/PT-VIPDEZ26-CAPTACAO.
 LANCAMENTO_CODS  = [
-    ("BLACK26", "BLACK26"),
+    ("VIPDEZ26", "VIPDEZ26"),
 ]
 
 # ══ GALERIA DE CRIATIVOS (Google Drive) ═══════════════
@@ -64,35 +65,40 @@ IDIOMA_POR_PAIS = {
 # ação nova que subir com essa nomenclatura aparece sozinha.
 USAR_ACOES = True
 # Ação em destaque (card grande no topo e primeira linha da tabela). "" = sem destaque.
-ACAO_PRINCIPAL = "LIVE21NOV"
+ACAO_PRINCIPAL = "CAPTACAO"
 
 USAR_META_INVESTIMENTO = True
-META_INVEST_DATA_INICIO = "2026-10-08"
-META_INVEST_DATA_FIM    = "2026-11-30"
-META_INVEST_TOTAL       = 83000
+META_INVEST_DATA_INICIO = "2026-12-16"
+META_INVEST_DATA_FIM    = "2026-12-25"
+META_INVEST_TOTAL       = 5000
 # 26/11: orçamento total US$ 83k (Meta), vendas pós-live até 30/11. Países = 100% (meta = o que já investiram, captação encerrada);
 # "Vendas e remarketing (pós-live)" fica com o restante até os 83k (meta = TOTAL - gasto dos países).
 # CPL projetado = CPL de setembro + 20%; leads projetados = verba / CPL projetado.
 # Marcos na barra total (0 a META_INVEST_TOTAL). Fim de outubro = US$ 31,5k (tabela de verba por periodo).
-META_INVEST_MARCOS = [
-    # (label_exibido,        data_limite,  meta_acumulada_em_dolar)
-    ("Fim de outubro",       "2026-10-31", 31500),
-]
+META_INVEST_MARCOS = []
 META_INVEST_REGIOES = [
-    # (filtro, valor,          label_exibido,          meta_em_dolar, leads_projetados)
-    # Metas pos-reuniao de 11/11 (simulador_black, atualizado 13/11): US$ 70k de captacao + US$ 5k de remarketing.
-    # Meta por pais = captacao ja investida ate 10/11 (incl. RMKTCAPT) + verba restante definida na reuniao (USA fica com o restante dos 70k).
-    # Remarketing de captacao (RMKTCAPT) conta no pais da campanha (faz parte dos 70k).
-    # Item "Remarketing" (US$ 5k) = campanhas de vendas pos-live (RMKT/RETARGET sem CAPT); NAO entra no pais.
-    # leads_projetados = None (as projecoes do plano antigo nao valem mais).
-    ("pais", "USA",          "ENG (USA)",              "GASTO", None),
-    ("pais", "BRA",          "PT",                      "GASTO", None),
-    ("pais", "LATAM",        "ESP",                     "GASTO", None),
-    ("pais", "EUR",          "ENG (EUR)",               "GASTO", None),
-    ("pais", "ASIA|IND",     "ENG (Asia)",              "GASTO", None),   # Asia = India+Israel+Singapura+Arabia Saudita+EAU+Malasia+Filipinas; "IND" mantido p/ campanhas antigas
-    ("pais", "SOUTH_AFRICA", "ENG (South Africa)",       "GASTO", None),
-    ("camp", r"RMKT(?!CAPT)|RETARGET|BLACK26-VENDA", "Vendas e remarketing (pós-live)", "RESTO", None),   # campanhas FTF-ENG/POR/ESP-BLACK26-VENDA entram aqui
+    # (filtro, valor, label_exibido, meta_em_dolar, leads_projetados)
+    # VIP Club DEZ26: US$ 5.000 = 70% EUA, 10% Europa, 10% Brasil, 10% LATAM.
+    # País = token de país no nome da campanha (USA/EUR/BRA/LATAM); sem token, vem da língua (ENG->USA, PT->BRA, ESP->LATAM).
+    ("pais", "USA",   "EUA (ENG)",    3500, None),
+    ("pais", "EUR",   "Europa (ENG)",  500, None),
+    ("pais", "BRA",   "Brasil (PT)",   500, None),
+    ("pais", "LATAM", "LATAM (ESP)",   500, None),
 ]
+
+
+_PAISES = ["SOUTH_AFRICA","USA","EUR","EUROPA","BRA","BRASIL","LATAM","ASIA","IND"]
+_PAIS_ALIAS = {"EUROPA":"EUR","BRASIL":"BRA"}
+_LINGUA_PAIS = {"ENG":"USA","EN":"USA","PT":"BRA","POR":"BRA","ESP":"LATAM","ES":"LATAM"}
+def pais_da_campanha(nome):
+    """País da campanha: 1º token de país no nome; sem país, deduz pela língua."""
+    toks = str(nome).upper().replace("_"," ").split("-")
+    toks = [t.strip().replace(" ","_") for t in toks]
+    for t in toks:
+        if t in _PAISES: return _PAIS_ALIAS.get(t,t)
+    for t in toks:
+        if t in _LINGUA_PAIS: return _LINGUA_PAIS[t]
+    return toks[1] if len(toks)>1 else ""
 
 USAR_PESQUISA    = False
 USAR_VENDAS      = False
@@ -237,8 +243,7 @@ VD_PARA_VC = {
 def criativo_do_anuncio(campaign, adset, ad, crit_img, crit_vid):
     """Retorna (drive_id, is_video) para um anuncio, ou (None, False) se nao cadastrado."""
     campaign = str(campaign); ad_name = str(ad).strip().upper()
-    partes = campaign.split("-")
-    pais = partes[1] if len(partes) > 1 else None
+    pais = pais_da_campanha(campaign) or None
     idioma = IDIOMA_POR_PAIS.get(pais)
 
     # venda (ex: VD01VENDAFEED_EN, IMG01VENDASTORY_PT): lingua do sufixo, senao a da campanha
@@ -333,7 +338,7 @@ def build_meta_investimento(df_meta):
     grupo = LANCAMENTO_CODS[0] if LANCAMENTO_CODS else "all"
     subset = subset_for_group(df_meta, grupo)
     camp = subset["campaign"].astype(str).str.upper()
-    pais_series = camp.str.split("-").str[1]
+    pais_series = camp.apply(pais_da_campanha)
     eh_extra = camp.str.contains(r"YOUTUBE|RMKT(?!CAPT)|RETARGET|BLACK26-VENDA")
 
     regioes = []
@@ -808,7 +813,7 @@ def build_cripub(df, crit_img, crit_vid):
         k=(str(r["campaign"]),str(r["adset"]),str(r["ad"]))
         if k not in combo_idx:
             partes=k[0].split("-")
-            regiao=partes[1] if len(partes)>1 else ""
+            regiao=pais_da_campanha(k[0])
             mt=re.search(r"-(HOT|COLD)(-|$)",k[0].upper())
             # mesmo público em regiões diferentes: tira o prefixo da região e o sufixo -IMG
             pub=re.sub(rf"^{re.escape(regiao)}-","",k[1].strip(),flags=re.I)
