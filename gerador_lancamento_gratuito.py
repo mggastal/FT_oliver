@@ -154,8 +154,11 @@ URL_CRIATIVOS = sheet_url("Criativos")
 def to_num(s):
     if pd.api.types.is_numeric_dtype(s): return s.fillna(0)
     clean = s.astype(str).str.strip().str.replace("R$","",regex=False).str.replace("$","",regex=False).str.replace("€","",regex=False).str.strip()
-    if clean.str.contains(r"\d,\d", regex=True).any():
-        clean = clean.str.replace(".","",regex=False).str.replace(",",".",regex=False)
+    # Decide o formato VALOR A VALOR: o Stract às vezes grava a mesma coluna com vírgula
+    # decimal ("0,0829") e ponto decimal ("1.0285") misturados (16/12/2026: gênero/idade
+    # inflado 100x). Com vírgula: ponto = milhar; sem vírgula: ponto = decimal.
+    tem_virg = clean.str.contains(",", regex=False)
+    clean = clean.where(~tem_virg, clean.str.replace(".","",regex=False).str.replace(",",".",regex=False))
     return pd.to_numeric(clean, errors="coerce").fillna(0)
 
 def safe(v):
