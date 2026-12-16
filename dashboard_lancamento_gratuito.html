@@ -1323,7 +1323,16 @@ function renderAcoes(){
     }).join('')+'</div>';
 }
 
-// Matriz Ação × Região (região = 2º bloco do nome: FTF-USA-BLACK26-... -> USA), com corte Quente/Frio.
+// País da campanha (igual ao gerador): 1º token de país no nome; sem país, deduz pela língua.
+// FTF-USA-BLACK26-... -> USA ; FT-VIPDEZ26-CAPTACAO-LATAM-HOT-... -> LATAM ; ...-PT-... -> BRA
+const _PAISES=['SOUTH_AFRICA','USA','EUR','EUROPA','BRA','BRASIL','LATAM','ASIA','IND'], _PAIS_ALIAS={EUROPA:'EUR',BRASIL:'BRA'}, _LINGUA_PAIS={ENG:'USA',EN:'USA',PT:'BRA',POR:'BRA',ESP:'LATAM',ES:'LATAM'};
+function paisDaCampanha(nome){
+  const toks=String(nome||'').toUpperCase().split('-').map(t=>t.trim().replace(/ /g,'_'));
+  for(const t of toks) if(_PAISES.includes(t)) return _PAIS_ALIAS[t]||t;
+  for(const t of toks) if(_LINGUA_PAIS[t]) return _LINGUA_PAIS[t];
+  return toks[1]||'';
+}
+// Matriz Ação × Região (região = paisDaCampanha(nome)), com corte Quente/Frio.
 // Usa a mesma base do card de Ações (período, sem o filtro de campanha) para mostrar todas as ações.
 let acaoRegTemp='all';
 function setAcaoRegTemp(v){acaoRegTemp=v;renderAcaoReg(getMT(true));}
@@ -1336,7 +1345,7 @@ function renderAcaoReg(base){
   (base?.camps||[]).forEach(c=>{
     const a=acaoDaCampanha(c.n); if(!a) return;
     const n=String(c.n).toUpperCase();
-    const r=n.split('-')[1]||'—';
+    const r=paisDaCampanha(n)||'—';
     ordem[a]=(ordem[a]||0)+(c.spend||0); ordem[r]=(ordem[r]||0)+(c.spend||0);  // ordem fixa entre Total/Quente/Frio
     if(!tempOk(n)) return;
     add((cel[a]||(cel[a]={}))[r]||(cel[a][r]={sp:0,ld:0}),c);
@@ -1587,7 +1596,7 @@ function buildTable(elId,data,mainCol){
   const isAt=r=>String(r.status||'').toUpperCase()==='ACTIVE';
   const todas=data.map(r=>r.status?r:{...r,status:stMap[r.n]||''});
   // país = 2º bloco do nome da campanha (FTF-USA-...); chips só na tabela de campanhas, ordenados por investimento
-  const paisDe=r=>String(r.n||'').split('-')[1]?.toUpperCase()||'';
+  const paisDe=r=>paisDaCampanha(r.n);
   const paisSp={}; todas.forEach(r=>{const p=paisDe(r); if(p) paisSp[p]=(paisSp[p]||0)+(+r.spend||0);});
   const paises=elId==='tCamps'?Object.keys(paisSp).sort((x,y)=>paisSp[y]-paisSp[x]):[];
   if(campPaisFil!=='all' && !paises.includes(campPaisFil)) campPaisFil='all';
