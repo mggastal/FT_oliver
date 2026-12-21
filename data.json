@@ -7,10 +7,10 @@
   ],
   "moeda": "USD",
   "moeda_simbolo": "$",
-  "atualizado": "20/12/2026",
+  "atualizado": "21/12/2026",
   "kpis": {
-    "spend": 2153.4,
-    "leads": 933,
+    "spend": 2293.05,
+    "leads": 991,
     "cpl": 2.31
   }
 }
