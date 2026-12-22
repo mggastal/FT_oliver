@@ -11,7 +11,7 @@
     ['CTPMAY26-MAI_2026.html','CTP Mai/26','CTP May/26'],
     ['SWING-MAR_2026.html','Swing Mar/26','Swing Mar/26'],
     ['07MAR26-MAR_2026.html','Brasil 07 Mar/26','Brasil 07 Mar/26'],
-    ['21FEB26-FEV_2026.html','21 Fev/26','21 Feb/26'],
+    ['21FEB26-FEV_2026.html','CTP 21FEB26','CTP 21FEB26'],
   ];
   const box=document.getElementById('sbLinks'); if(!box) return;
   const css=document.createElement('style');

@@ -12,7 +12,7 @@ import gerador_lancamento_gratuito as g
 
 # arquivo -> (código exibido, termo(s) no nome da campanha, ação principal)
 LANCAMENTOS = {
-    "21FEB26-FEV_2026":     ("21FEB26",     "21FEB26", "CAPT"),
+    "21FEB26-FEV_2026":     ("CTP 21FEB26", "21FEB26", "CAPT"),
     "07MAR26-MAR_2026":     ("07MAR26",     "07MAR26", "CAPT"),
     "SWING-MAR_2026":       ("SWING 21MAR26", "21MAR26|SWING-AQUECIMENTO", "CAPT"),
     "CTPMAY26-MAI_2026":    ("CTPMAY26",    "CTPMAY26", "CAPT"),
