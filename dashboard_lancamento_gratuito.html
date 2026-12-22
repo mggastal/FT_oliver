@@ -351,6 +351,7 @@ details.desk-only{display:block!important;}
       <button class="sb-item" onclick="goPage('vendas',this)"><span class="ico">💰</span><span data-i18n="nav_vendas">Visão Geral</span></button>
     </div>
   </nav>
+  <div class="sb-links" id="sbLinks"></div><script src="menu.js"></script>
   <div class="sb-footer"><span id="sbAtual">--/--/---- · via planilha</span></div>
 </aside>
 
@@ -1250,11 +1251,13 @@ let acaoSel=new Set();
 function acaoDaCampanha(nome){
   const termo=ACAO_TERMOS?.[filtroAtivo];
   if(!termo) return null;
-  const up=String(nome).toUpperCase(), tk=String(termo).toUpperCase();
-  const i=up.indexOf(tk);
-  if(i<0) return null;
-  const m=up.slice(i+tk.length).match(/^-([A-Z0-9_]+)/);
-  return m?m[1]:null;
+  const up=String(nome).toUpperCase();
+  for(const tk of String(termo).toUpperCase().split('|')){   // termo pode ter alternativas "A|B"
+    const i=up.indexOf(tk);
+    const m=i<0?null:up.slice(i+tk.length).match(/^-([A-Z0-9_]+)/);
+    if(m) return m[1];
+  }
+  return null;
 }
 function applyAcaoSel(){
   const base=getMT(true);
@@ -1325,12 +1328,13 @@ function renderAcoes(){
 
 // País da campanha (igual ao gerador): 1º token de país no nome; sem país, deduz pela língua.
 // FTF-USA-BLACK26-... -> USA ; FT-VIPDEZ26-CAPTACAO-LATAM-HOT-... -> LATAM ; ...-PT-... -> BRA
-const _PAISES=['SOUTH_AFRICA','USA','EUR','EUROPA','BRA','BRASIL','LATAM','ASIA','IND'], _PAIS_ALIAS={EUROPA:'EUR',BRASIL:'BRA'}, _LINGUA_PAIS={ENG:'USA',EN:'USA',PT:'BRA',POR:'BRA',ESP:'LATAM',ES:'LATAM'};
+const _PAISES=['SOUTH_AFRICA','SOUTHAFRICA','SUDAFRICA','USA','EUR','EUROPA','EUROPE','BRA','BRASIL','IFTBRA01','LATAM','ASIA','IND','INDIA','EUR_BLOQUE_PRINCIPAL'], _PAIS_ALIAS={EUROPA:'EUR',EUROPE:'EUR',BRASIL:'BRA',IFTBRA01:'BRA',SOUTHAFRICA:'SOUTH_AFRICA',SUDAFRICA:'SOUTH_AFRICA',INDIA:'IND',EUR_BLOQUE_PRINCIPAL:'EUR'}, _LINGUA_PAIS={ENG:'USA',EN:'USA',PT:'BRA',POR:'BRA',ESP:'LATAM',ES:'LATAM'};
 function paisDaCampanha(nome){
   const toks=String(nome||'').toUpperCase().split('-').map(t=>t.trim().replace(/ /g,'_'));
   for(const t of toks) if(_PAISES.includes(t)) return _PAIS_ALIAS[t]||t;
-  for(const t of toks) if(_LINGUA_PAIS[t]) return _LINGUA_PAIS[t];
-  return toks[1]||'';
+  if(toks[0]==='FT') for(const t of toks) if(_LINGUA_PAIS[t]) return _LINGUA_PAIS[t];  // só na nomenclatura v2.1
+  const r=toks[1]||'';
+  return /\d/.test(r)||r==='LEADS'||r==='SWING'?'GERAL':r;  // sem país no nome
 }
 // Matriz Ação × Região (região = paisDaCampanha(nome)), com corte Quente/Frio.
 // Usa a mesma base do card de Ações (período, sem o filtro de campanha) para mostrar todas as ações.

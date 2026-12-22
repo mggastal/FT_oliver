@@ -87,8 +87,8 @@ META_INVEST_REGIOES = [
 ]
 
 
-_PAISES = ["SOUTH_AFRICA","USA","EUR","EUROPA","BRA","BRASIL","LATAM","ASIA","IND"]
-_PAIS_ALIAS = {"EUROPA":"EUR","BRASIL":"BRA"}
+_PAISES = ["SOUTH_AFRICA","SOUTHAFRICA","SUDAFRICA","USA","EUR","EUROPA","EUROPE","BRA","BRASIL","IFTBRA01","LATAM","ASIA","IND","INDIA","EUR_BLOQUE_PRINCIPAL"]
+_PAIS_ALIAS = {"EUROPA":"EUR","EUROPE":"EUR","BRASIL":"BRA","IFTBRA01":"BRA","SOUTHAFRICA":"SOUTH_AFRICA","SUDAFRICA":"SOUTH_AFRICA","INDIA":"IND","EUR_BLOQUE_PRINCIPAL":"EUR"}
 _LINGUA_PAIS = {"ENG":"USA","EN":"USA","PT":"BRA","POR":"BRA","ESP":"LATAM","ES":"LATAM"}
 def pais_da_campanha(nome):
     """País da campanha: 1º token de país no nome; sem país, deduz pela língua."""
@@ -96,9 +96,12 @@ def pais_da_campanha(nome):
     toks = [t.strip().replace(" ","_") for t in toks]
     for t in toks:
         if t in _PAISES: return _PAIS_ALIAS.get(t,t)
-    for t in toks:
-        if t in _LINGUA_PAIS: return _LINGUA_PAIS[t]
-    return toks[1] if len(toks)>1 else ""
+    if toks[0] == "FT":   # nomenclatura v2.1; na antiga (FTF-ESP-...) o 2º bloco já é a região
+        for t in toks:
+            if t in _LINGUA_PAIS: return _LINGUA_PAIS[t]
+    r = toks[1] if len(toks)>1 else ""
+    # sem país no nome (FTF-C02-..., FTF-BLACKJUL26-RETARGETING): não é região
+    return "GERAL" if re.search(r"\d", r) or r in ("LEADS","SWING") else r
 
 USAR_PESQUISA    = False
 USAR_VENDAS      = False
@@ -294,7 +297,8 @@ def matched_codes(campaign_name):
     if not _LCT_PAIRS:
         return []
     name = str(campaign_name).lower()
-    return [label for label, termo in _LCT_PAIRS if termo.lower() in name]
+    # termo aceita alternativas separadas por "|" (ex.: "SWING02-JUN26|SWING02")
+    return [label for label, termo in _LCT_PAIRS if any(t.lower() in name for t in termo.split("|"))]
 
 # Grupos de filtro que vão existir no dashboard: cada código + "all".
 # Se LANCAMENTO_CODS estiver vazio, o único grupo é "all" (comportamento "ver tudo").
@@ -823,7 +827,7 @@ def build_cripub(df, crit_img, crit_vid):
             pub=re.sub(r"-IMG$","",pub,flags=re.I)
             did,is_video=criativo_do_anuncio(k[0],k[1],k[2],crit_img or {},crit_vid or {})
             termo=_LCT_TERMO_POR_LABEL[matched_codes(k[0])[0]]
-            ma=re.search(rf"{re.escape(termo.upper())}-([A-Z0-9_]+)",k[0].upper())
+            ma=next((m for m in (re.search(rf"{re.escape(t.upper())}-([A-Z0-9_]+)",k[0].upper()) for t in termo.split("|")) if m),None)
             combo_idx[k]=len(combos)
             combos.append([regiao,mt.group(1) if mt else "",pub,k[2].strip(),
                            "" if did else thumb_url.get(k,""),did or "",bool(is_video),ad_status.get(k,""),
